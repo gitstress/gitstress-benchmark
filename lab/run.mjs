@@ -10,7 +10,7 @@
  * under the name "control": there the lab must find no difference. The number of blocks is fixed before the start,
  * because stopping when the result looks good makes intervals too narrow.
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,10 +55,13 @@ if (o.block) { // the child process: one block of one experiment
   }
   rmSync(path.join(os.tmpdir(), `gitstress-lock-fanout-${run}${process.platform === 'win32' ? '.exe' : ''}`), { force: true });
   const cpu = os.cpus();
+  let model = cpu[0].model;
+  // Node does not know the names of ARM processors on Linux
+  if (/^unknown$/i.test(model.trim() || 'unknown')) try { model = /^Model name:\s*(.+)$/m.exec(execFileSync('lscpu', { encoding: 'utf8' }))?.[1] ?? model; } catch { /* stays unknown */ }
   const result = {
     name: o.name, startedAt, finishedAt: new Date().toISOString(), blocks, seed: Number(o.seed), partial: Boolean(o.only) || undefined,
     // no host name and no user name: results are public
-    machine: { cpu: cpu[0].model.replace(/\((R|TM)\)/g, '').replace(/\s+/g, ' ').trim(), threads: cpu.length, memoryGB: Math.round(os.totalmem() / 2 ** 30), os: `${os.type()} ${os.release()}`, arch: os.arch(), node: process.version },
+    machine: { cpu: model.replace(/\((R|TM)\)/g, '').replace(/\s+/g, ' ').trim(), threads: cpu.length, memoryGB: Math.round(os.totalmem() / 2 ** 30), os: `${os.type()} ${os.release()}`, arch: os.arch(), node: process.version },
     run: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null, experiments
   };
   mkdirSync(path.join(here, 'results'), { recursive: true });

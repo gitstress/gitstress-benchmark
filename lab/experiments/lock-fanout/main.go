@@ -21,7 +21,7 @@ const (
 	message = 4096
 	offered = 2000
 	fast    = 9
-	queue   = 256
+	queue   = 64
 )
 
 type hub struct {
@@ -68,8 +68,10 @@ func main() {
 		must(err)
 		s, err := l.Accept()
 		must(err)
-		must(s.(*net.TCPConn).SetWriteBuffer(16 << 10))
-		must(c.(*net.TCPConn).SetReadBuffer(16 << 10))
+		// Fixed sizes, so that the slow client is full soon. Not smaller: a loopback segment is 64 KB, and with less
+		// room than a few of those the connection itself stalls, which would be blamed on the lock.
+		must(s.(*net.TCPConn).SetWriteBuffer(64 << 10))
+		must(c.(*net.TCPConn).SetReadBuffer(256 << 10))
 		q := make(chan []byte, queue)
 		h.clients = append(h.clients, q)
 		go func() {
@@ -110,8 +112,8 @@ func main() {
 		}
 	}()
 
-	time.Sleep(1500 * time.Millisecond) // until every buffer of the slow client is full
-	from, t := received.Load(), time.Now()
-	time.Sleep(1500 * time.Millisecond)
+	time.Sleep(1500 * time.Millisecond)    // until every buffer of the slow client is full; they empty in bursts, so
+	from, t := received.Load(), time.Now() // measure for much longer than one burst
+	time.Sleep(4 * time.Second)
 	fmt.Printf("%.2f\n", float64(received.Load()-from)/fast/time.Since(t).Seconds())
 }
