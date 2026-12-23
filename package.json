@@ -1,35 +1,19 @@
 {
   "name": "gitstress-benchmark",
-  "version": "0.12.0",
-  "description": "Hardware-verified concurrency saturation & headroom benchmark harness for GitStress stacks",
-  "main": "server.js",
+  "version": "0.13.0",
+  "private": true,
+  "description": "What the fixes suggested by GitStress are worth, measured on several computers with exact confidence intervals",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "test": "node harness/dual_matrix.js",
-    "verify:software": "node harness/software_verification.js",
-    "verify:hardware": "node harness/hardware_verification.js",
-    "verify:both": "node harness/dual_matrix.js",
-    "test:real": "node harness/hardware_verification.js --real",
-    "bench:proxy": "bash archetypes/01-go-reverse-proxy-pool/verify.sh",
-    "bench:db": "bash archetypes/02-node-prisma-unindexed-pool/verify.sh",
-    "bench:swarm": "bash archetypes/03-go-swarm-socket-fanout/verify.sh",
-    "bench:engine": "bash archetypes/04-gitstress-engine-outbound-pool/verify.sh"
+    "test": "node --test lab/*.test.mjs",
+    "lab": "node lab/run.mjs",
+    "report": "node lab/report.mjs",
+    "check": "node lab/report.mjs --check"
   },
-  "keywords": [
-    "gitstress",
-    "benchmark",
-    "concurrency",
-    "littles-law",
-    "mva",
-    "load-testing",
-    "autocannon"
-  ],
-  "author": "GitStress Inc.",
   "license": "MIT",
+  "engines": { "node": ">=22" },
   "dependencies": {
-    "autocannon": "^7.15.0"
+    "@electric-sql/pglite": "0.6.4",
+    "pg": "8.23.1"
   }
 }
-

@@ -17,3 +17,6 @@ tmp/
 dist/
 *.exe
 
+
+# short test runs of the lab
+lab/results/*.quick.json
