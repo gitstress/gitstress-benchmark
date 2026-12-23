@@ -37,7 +37,7 @@ A quick look at one experiment: `npm run lab -- --only missing-index --blocks 1`
 ## What they do not show
 
 - They are small programs, not whole applications. A fix helps an application only as much as that code matters in it.
-- PGlite, used on Windows and macOS, runs inside the process, so those database numbers contain no network. The Linux numbers use a PostgreSQL server on the same machine. A database on another machine makes one query per item slower still.
+- PGlite, used on Windows, runs inside the process, so those database numbers contain no network. The Linux numbers use a PostgreSQL server on the same machine. A database on another machine makes one query per item slower still.
 - In the lock experiment, the gain follows from the setting: the publisher offers 2,000 messages per second and the slow client reads fewer. The finding is that everybody gets the speed of the slowest client. After the fix that client misses messages.
 - Shared CI computers are noisy. That widens the intervals.
 
