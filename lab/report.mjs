@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { median, ratio } from './stats.mjs';
 
 const dir = new URL('./results/', import.meta.url), out = new URL('./RESULTS.md', import.meta.url), check = process.argv.includes('--check');
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.endsWith('.quick.json')).sort();
+const files = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(f => f.endsWith('.json') && !f.endsWith('.quick.json')).sort();
 const all = files.map(f => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')));
 const n = x => (x >= 100 ? Math.round(x).toLocaleString('en-US') : x >= 10 ? x.toFixed(1) : x.toFixed(2));
 const digits = x => Number(x.toPrecision(4)), problems = [];
