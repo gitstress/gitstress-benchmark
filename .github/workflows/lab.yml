@@ -1,0 +1,60 @@
+name: Lab
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Statistics and published numbers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm test
+      - run: npm run check
+
+  # Fails when an experiment does not do its work, never because a number is lower than expected.
+  measure:
+    name: Measure on ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.26', cache: false }
+      - run: npm ci
+      # A real server on Linux. Windows and macOS runners have no containers and use PGlite.
+      - name: Start PostgreSQL
+        if: runner.os == 'Linux'
+        run: |
+          docker run -d --name db -e POSTGRES_PASSWORD=lab -p 5432:5432 postgres:17
+          for i in $(seq 60); do docker exec db pg_isready -h 127.0.0.1 -U postgres && break; sleep 1; done
+          echo "DATABASE_URL=postgres://postgres:lab@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+      - run: npm run lab -- --name ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: lab/results/${{ matrix.name }}.json
+          if-no-files-found: error
